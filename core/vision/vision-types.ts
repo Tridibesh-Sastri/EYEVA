@@ -23,6 +23,8 @@ export interface EyeLandmarks {
 export interface VisionOutput {
   timestampMs: number;
   faceDetected: boolean;
+  faceLandmarks?: Landmark[];
+  landmarkCount?: number;
   leftEye?: EyeLandmarks;
   rightEye?: EyeLandmarks;
   irisCenter?: Landmark;

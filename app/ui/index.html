@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self'; media-src 'self' blob:;"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EYEVA</title>
     <link rel="stylesheet" href="styles.css" />
@@ -23,6 +26,18 @@
           <span class="label">Mode</span>
           <span id="mode" class="value">Scroll</span>
         </div>
+        <div>
+          <span class="label">Face</span>
+          <span id="face-status" class="value">Searching</span>
+        </div>
+      </section>
+
+      <section class="vision">
+        <div class="video-shell">
+          <video id="camera" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <p class="hint">Camera feed with face landmarks overlay.</p>
       </section>
 
       <section class="actions">
@@ -39,6 +54,9 @@
       </section>
     </main>
 
+    <script src="../../node_modules/@mediapipe/face_mesh/face_mesh.js"></script>
+    <script src="../../node_modules/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="../../node_modules/@mediapipe/camera_utils/camera_utils.js"></script>
     <script src="../../dist/app/ui/renderer.js"></script>
   </body>
 </html>

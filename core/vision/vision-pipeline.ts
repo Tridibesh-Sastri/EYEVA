@@ -1,4 +1,4 @@
-import { VisionFrame, VisionOutput } from "./vision-types";
+import { Landmark, VisionFrame, VisionOutput } from "./vision-types";
 
 export interface VisionConfig {
   maxFaces: number;
@@ -13,6 +13,21 @@ export interface VisionBackend {
   processFrame(frame: VisionFrame): Promise<VisionOutput>;
   /** Release any resources owned by the backend. */
   shutdown(): Promise<void>;
+}
+
+export function buildVisionOutput(
+  timestampMs: number,
+  faceLandmarks: Landmark[] | null | undefined
+): VisionOutput {
+  const detected = Boolean(faceLandmarks && faceLandmarks.length > 0);
+
+  return {
+    timestampMs,
+    faceDetected: detected,
+    faceLandmarks: faceLandmarks ?? undefined,
+    landmarkCount: faceLandmarks?.length ?? 0,
+    qualityScore: detected ? 1 : 0
+  };
 }
 
 export class VisionPipeline {
