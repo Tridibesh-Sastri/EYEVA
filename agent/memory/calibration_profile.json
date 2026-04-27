@@ -1,0 +1,28 @@
+{
+  "profileId": "default",
+  "createdAt": "2026-04-27T00:00:00Z",
+  "screen": {
+    "width": 1920,
+    "height": 1080
+  },
+  "points": [
+    { "x": 0.1, "y": 0.1, "samples": [] },
+    { "x": 0.5, "y": 0.1, "samples": [] },
+    { "x": 0.9, "y": 0.1, "samples": [] },
+    { "x": 0.1, "y": 0.5, "samples": [] },
+    { "x": 0.5, "y": 0.5, "samples": [] },
+    { "x": 0.9, "y": 0.5, "samples": [] },
+    { "x": 0.1, "y": 0.9, "samples": [] },
+    { "x": 0.5, "y": 0.9, "samples": [] },
+    { "x": 0.9, "y": 0.9, "samples": [] }
+  ],
+  "samplesPerPoint": 30,
+  "fitMetrics": {
+    "meanError": 0,
+    "stdError": 0
+  },
+  "glassesMode": {
+    "enabled": true,
+    "notes": "Baseline profile for reflective lenses."
+  }
+}

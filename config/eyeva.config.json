@@ -1,0 +1,23 @@
+{
+  "vision": {
+    "backend": "mediapipe",
+    "maxFaces": 1,
+    "minFaceConfidence": 0.6,
+    "enableGlassesMode": true,
+    "targetFps": 30
+  },
+  "tracking": {
+    "smoothingAlpha": 0.2,
+    "minConfidence": 0.6
+  },
+  "quantization": {
+    "deadzone": 0.08,
+    "scrollThreshold": 0.22,
+    "navThreshold": 0.2,
+    "dwellMs": 650
+  },
+  "engine": {
+    "scrollScale": 120,
+    "navToWindowSwitch": true
+  }
+}

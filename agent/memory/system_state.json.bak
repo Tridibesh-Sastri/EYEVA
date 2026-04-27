@@ -1,0 +1,20 @@
+{
+  "app": {
+    "state": "idle",
+    "activeMode": "scroll",
+    "lastEvent": null
+  },
+  "vision": {
+    "backend": "uninitialized",
+    "frameRate": 0,
+    "glassesMode": true
+  },
+  "engine": {
+    "state": "idle",
+    "lastIntent": null
+  },
+  "session": {
+    "startedAt": "2026-04-27T00:00:00Z",
+    "version": "0.1.0"
+  }
+}

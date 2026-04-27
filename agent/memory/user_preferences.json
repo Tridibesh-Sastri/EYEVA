@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "theme": "light",
+    "showOverlay": true
+  },
+  "controls": {
+    "scrollSpeed": 1.0,
+    "dwellMs": 650,
+    "pauseOnBlink": true
+  },
+  "accessibility": {
+    "largeCursor": false,
+    "audioFeedback": false
+  }
+}
