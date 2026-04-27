@@ -91,6 +91,7 @@ select {
   background: #ffffff;
   color: var(--text);
   font-size: 14px;
+  min-height: 42px;
 }
 
 select:disabled {
@@ -109,6 +110,20 @@ select:disabled {
 
 .hidden {
   display: none;
+}
+
+.debug-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #e2ded4;
+  background: #f8f6f0;
+}
+
+.debug-panel .value {
+  font-size: 16px;
+  color: var(--text);
 }
 
 .vision {

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, session } from "electron";
 import path from "node:path";
 import { EyevaCommand, EyevaStatus, IPC_CHANNELS } from "./ipc";
 
@@ -60,6 +60,19 @@ function setupIpc(): void {
 }
 
 app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    if (permission === "media") {
+      callback(true);
+      return;
+    }
+
+    callback(false);
+  });
+
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
+    return permission === "media";
+  });
+
   mainWindow = createMainWindow();
   setupIpc();
   broadcastStatus({ state: "idle", message: "Ready for calibration." });

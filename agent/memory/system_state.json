@@ -92,6 +92,21 @@
       "timestamp": "2026-04-28",
       "event": "build",
       "detail": "npm run build completed successfully after camera selection updates."
+    },
+    {
+      "timestamp": "2026-04-28",
+      "event": "branch-created",
+      "detail": "Created branch init/camera-debug."
+    },
+    {
+      "timestamp": "2026-04-28",
+      "event": "camera-debug",
+      "detail": "Added permission warmup, device enumeration fixes, debug overlay, and self-test logging."
+    },
+    {
+      "timestamp": "2026-04-28",
+      "event": "build",
+      "detail": "npm run build completed successfully after camera debug updates."
     }
   ]
 }

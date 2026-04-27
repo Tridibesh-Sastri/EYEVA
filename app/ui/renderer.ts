@@ -5,16 +5,41 @@ const modeEl = document.querySelector<HTMLSpanElement>("#mode");
 const cameraStatusEl = document.querySelector<HTMLSpanElement>("#camera-status");
 const logEl = document.querySelector<HTMLDivElement>("#log");
 
-const videoEl = document.querySelector<HTMLVideoElement>("#camera");
+const videoEl = document.querySelector<HTMLVideoElement>("video") ?? document.querySelector<HTMLVideoElement>("#camera");
 const canvasEl = document.querySelector<HTMLCanvasElement>("#overlay");
 const cameraSelectEl = document.querySelector<HTMLSelectElement>("#camera-select");
 const cameraErrorEl = document.querySelector<HTMLParagraphElement>("#camera-error");
+const debugSelectedEl = document.querySelector<HTMLSpanElement>("#debug-selected");
+const debugStreamEl = document.querySelector<HTMLSpanElement>("#debug-stream");
+const debugErrorEl = document.querySelector<HTMLSpanElement>("#debug-error");
 
 const calibrateButton = document.querySelector<HTMLButtonElement>("#calibrate");
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause");
 const resumeButton = document.querySelector<HTMLButtonElement>("#resume");
 const scrollButton = document.querySelector<HTMLButtonElement>("#mode-scroll");
 const navigateButton = document.querySelector<HTMLButtonElement>("#mode-navigate");
+
+type CameraState = {
+  devices: MediaDeviceInfo[];
+  selectedDeviceId: string | null;
+  activeDeviceId: string | null;
+  stream: MediaStream | null;
+  permissionGranted: boolean;
+};
+
+const cameraState: CameraState = {
+  devices: [],
+  selectedDeviceId: null,
+  activeDeviceId: null,
+  stream: null,
+  permissionGranted: false
+};
+
+let overlayContext: CanvasRenderingContext2D | null = canvasEl?.getContext("2d") ?? null;
+let overlayActive = false;
+let overlayFrameDrawn = false;
+let lastOverlayTick = 0;
+let videoEventsBound = false;
 
 function setText(element: HTMLElement | null, value: string): void {
   if (element) {
@@ -42,42 +67,41 @@ function resizeCanvasToVideo(video: HTMLVideoElement, canvas: HTMLCanvasElement)
   canvas.width = width;
   canvas.height = height;
 }
-type CameraState = {
-  devices: MediaDeviceInfo[];
-  selectedDeviceId: string | null;
-  activeDeviceId: string | null;
-  stream: MediaStream | null;
-};
-
-const cameraState: CameraState = {
-  devices: [],
-  selectedDeviceId: null,
-  activeDeviceId: null,
-  stream: null
-};
 
 function setError(message: string | null): void {
-  if (!cameraErrorEl) {
-    return;
+  if (cameraErrorEl) {
+    if (!message) {
+      cameraErrorEl.textContent = "";
+      cameraErrorEl.classList.add("hidden");
+    } else {
+      cameraErrorEl.textContent = message;
+      cameraErrorEl.classList.remove("hidden");
+    }
   }
 
-  if (!message) {
-    cameraErrorEl.textContent = "";
-    cameraErrorEl.classList.add("hidden");
-    return;
-  }
-
-  cameraErrorEl.textContent = message;
-  cameraErrorEl.classList.remove("hidden");
+  setText(debugErrorEl, message ?? "None");
 }
 
 function setCameraStatus(message: string): void {
   setText(cameraStatusEl, message);
+  setText(debugStreamEl, message);
+}
+
+function setSelectedCameraLabel(label: string | null): void {
+  setText(debugSelectedEl, label ?? "None");
 }
 
 function stopActiveStream(): void {
   cameraState.stream?.getTracks().forEach((track) => track.stop());
   cameraState.stream = null;
+  cameraState.activeDeviceId = null;
+  stopDebugOverlay();
+}
+
+function clearCanvas(): void {
+  if (overlayContext && canvasEl) {
+    overlayContext.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  }
 }
 
 function logDevices(devices: MediaDeviceInfo[]): void {
@@ -125,6 +149,20 @@ function resolveDeviceLabel(deviceId: string | null): string | null {
   return cameraState.devices.find((device) => device.deviceId === deviceId)?.label ?? null;
 }
 
+function resolveDeviceDisplayName(deviceId: string | null): string | null {
+  if (!deviceId) {
+    return null;
+  }
+
+  const index = cameraState.devices.findIndex((device) => device.deviceId === deviceId);
+  if (index === -1) {
+    return null;
+  }
+
+  const device = cameraState.devices[index];
+  return device.label || `Camera ${index + 1}`;
+}
+
 function describeMediaError(error: unknown): string {
   if (error instanceof DOMException) {
     switch (error.name) {
@@ -144,6 +182,30 @@ function describeMediaError(error: unknown): string {
   return "Unexpected camera error.";
 }
 
+async function warmupPermission(): Promise<boolean> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setError("MediaStream is not available in this environment.");
+    appendLog("MediaStream API not available.");
+    return false;
+  }
+
+  try {
+    setCameraStatus("Requesting permission");
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    stream.getTracks().forEach((track) => track.stop());
+    cameraState.permissionGranted = true;
+    appendLog("Camera permission granted.");
+    return true;
+  } catch (error) {
+    const message = describeMediaError(error);
+    console.error("Camera permission request failed", error);
+    appendLog(`Camera permission failed: ${message}`);
+    setError(message);
+    setCameraStatus("Permission denied");
+    return false;
+  }
+}
+
 async function refreshDeviceList(): Promise<void> {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
@@ -159,6 +221,8 @@ async function refreshDeviceList(): Promise<void> {
         cameraSelectEl.value = cameraState.selectedDeviceId;
       }
     }
+
+    setSelectedCameraLabel(resolveDeviceDisplayName(cameraState.selectedDeviceId));
   } catch (error) {
     const message = describeMediaError(error);
     console.error("Failed to enumerate devices", error);
@@ -173,11 +237,34 @@ async function requestCameraStream(deviceId?: string | null): Promise<MediaStrea
     : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" };
 
   console.info("Requesting camera stream", { deviceId: deviceId ?? "default" });
+  appendLog(`Requesting camera: ${deviceId ?? "default"}`);
 
   return navigator.mediaDevices.getUserMedia({
     video: constraints,
     audio: false
   });
+}
+
+function bindVideoEvents(video: HTMLVideoElement): void {
+  if (videoEventsBound) {
+    return;
+  }
+
+  videoEventsBound = true;
+  video.onloadedmetadata = () => {
+    console.info("Video metadata loaded", { width: video.videoWidth, height: video.videoHeight });
+    appendLog("Video metadata loaded.");
+    if (canvasEl) {
+      resizeCanvasToVideo(video, canvasEl);
+    }
+  };
+
+  video.onerror = () => {
+    console.error("Video element error");
+    appendLog("Video element error.");
+    setError("Video element error. Check camera stream and permissions.");
+    setCameraStatus("Failed");
+  };
 }
 
 async function applyStream(stream: MediaStream, requestedDeviceId?: string | null): Promise<void> {
@@ -188,11 +275,13 @@ async function applyStream(stream: MediaStream, requestedDeviceId?: string | nul
   stopActiveStream();
   cameraState.stream = stream;
   videoEl.srcObject = stream;
+  bindVideoEvents(videoEl);
 
   try {
     await videoEl.play();
   } catch (error) {
     console.error("Failed to play camera stream", error);
+    appendLog("Failed to play camera stream.");
   }
 
   const track = stream.getVideoTracks()[0];
@@ -200,10 +289,11 @@ async function applyStream(stream: MediaStream, requestedDeviceId?: string | nul
   cameraState.activeDeviceId = settings.deviceId ?? requestedDeviceId ?? null;
   cameraState.selectedDeviceId = cameraState.activeDeviceId;
 
-  const label = resolveDeviceLabel(cameraState.activeDeviceId);
-  setCameraStatus(label ? `Active: ${label}` : "Active");
+  const label = resolveDeviceDisplayName(cameraState.activeDeviceId) ?? resolveDeviceLabel(cameraState.activeDeviceId) ?? "Unknown Camera";
+  setCameraStatus("Connected");
+  setSelectedCameraLabel(label);
   console.info("Camera stream active", { deviceId: cameraState.activeDeviceId ?? "default" });
-  appendLog(label ? `Camera active: ${label}` : "Camera stream active.");
+  appendLog(`Camera active: ${label}`);
 
   if (cameraSelectEl && cameraState.activeDeviceId) {
     cameraSelectEl.value = cameraState.activeDeviceId;
@@ -212,6 +302,67 @@ async function applyStream(stream: MediaStream, requestedDeviceId?: string | nul
   if (canvasEl) {
     resizeCanvasToVideo(videoEl, canvasEl);
   }
+
+  startDebugOverlay();
+  window.setTimeout(() => runCameraSelfTest(), 1000);
+}
+
+function startDebugOverlay(): void {
+  if (!videoEl || !canvasEl) {
+    return;
+  }
+
+  overlayContext = overlayContext ?? canvasEl.getContext("2d");
+  if (!overlayContext) {
+    appendLog("Canvas context unavailable for debug overlay.");
+    return;
+  }
+
+  overlayActive = true;
+  overlayFrameDrawn = false;
+  lastOverlayTick = 0;
+
+  const draw = (timestamp: number) => {
+    if (!overlayActive || !videoEl || !canvasEl || !overlayContext) {
+      return;
+    }
+
+    if (timestamp - lastOverlayTick < 120) {
+      requestAnimationFrame(draw);
+      return;
+    }
+
+    lastOverlayTick = timestamp;
+    overlayContext.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+    if (videoEl.readyState >= 2) {
+      overlayContext.save();
+      overlayContext.globalAlpha = 0.15;
+      overlayContext.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+      overlayContext.restore();
+      overlayContext.strokeStyle = "#f3b23b";
+      overlayContext.lineWidth = 2;
+      overlayContext.strokeRect(8, 8, canvasEl.width - 16, canvasEl.height - 16);
+      overlayContext.fillStyle = "#ffffff";
+      overlayContext.font = "12px Trebuchet MS";
+      overlayContext.fillText("FRAME OK", 16, 24);
+
+      if (!overlayFrameDrawn) {
+        overlayFrameDrawn = true;
+        appendLog("Frame draw check: ok.");
+      }
+    }
+
+    requestAnimationFrame(draw);
+  };
+
+  requestAnimationFrame(draw);
+}
+
+function stopDebugOverlay(): void {
+  overlayActive = false;
+  overlayFrameDrawn = false;
+  clearCanvas();
 }
 
 async function startCameraWithFallback(deviceId?: string | null): Promise<void> {
@@ -220,14 +371,8 @@ async function startCameraWithFallback(deviceId?: string | null): Promise<void> 
     return;
   }
 
-  if (!navigator.mediaDevices?.getUserMedia) {
-    setError("MediaStream is not available in this environment.");
-    appendLog("MediaStream API not available.");
-    return;
-  }
-
   setError(null);
-  setCameraStatus("Starting");
+  setCameraStatus("Connecting");
 
   try {
     const stream = await requestCameraStream(deviceId);
@@ -241,6 +386,7 @@ async function startCameraWithFallback(deviceId?: string | null): Promise<void> 
       setError("Selected camera failed. Falling back to default camera.");
     } else {
       setError(message);
+      setCameraStatus("Failed");
     }
   }
 
@@ -255,8 +401,29 @@ async function startCameraWithFallback(deviceId?: string | null): Promise<void> 
       console.error("Fallback camera failed", fallbackError);
       appendLog(`Fallback camera failed: ${fallbackMessage}`);
       setError(fallbackMessage);
+      setCameraStatus("Failed");
     }
   }
+}
+
+function runCameraSelfTest(): void {
+  if (!videoEl) {
+    return;
+  }
+
+  const hasStream = videoEl.srcObject instanceof MediaStream;
+  const isPlaying = hasStream && !videoEl.paused && videoEl.readyState >= 2;
+  const hasDevices = cameraState.devices.length > 0;
+  const hasFrameDrawn = overlayFrameDrawn;
+  const pass = hasStream && isPlaying && hasDevices && hasFrameDrawn;
+
+  console.info(`CAMERA TEST: ${pass ? "PASS" : "FAIL"}`, {
+    hasStream,
+    isPlaying,
+    hasDevices,
+    hasFrameDrawn
+  });
+  appendLog(`CAMERA TEST: ${pass ? "PASS" : "FAIL"}`);
 }
 
 async function initializeCameraPipeline(): Promise<void> {
@@ -265,19 +432,21 @@ async function initializeCameraPipeline(): Promise<void> {
     return;
   }
 
-  await refreshDeviceList();
-  await startCameraWithFallback(cameraState.selectedDeviceId);
+  await warmupPermission();
   await refreshDeviceList();
 
-  videoEl.addEventListener("loadedmetadata", () => {
-    if (canvasEl) {
-      resizeCanvasToVideo(videoEl, canvasEl);
-    }
-  });
+  if (cameraState.selectedDeviceId) {
+    await startCameraWithFallback(cameraState.selectedDeviceId);
+  } else {
+    await startCameraWithFallback(null);
+  }
+
+  await refreshDeviceList();
 
   cameraSelectEl.addEventListener("change", () => {
     const selectedId = cameraSelectEl.value;
     cameraState.selectedDeviceId = selectedId || null;
+    setSelectedCameraLabel(resolveDeviceDisplayName(cameraState.selectedDeviceId));
     void startCameraWithFallback(cameraState.selectedDeviceId);
   });
 

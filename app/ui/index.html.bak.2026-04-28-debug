@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EYEVA</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <h1>EYEVA</h1>
+        <p class="subtitle">Gaze-driven navigation control panel</p>
+      </header>
+
+      <section class="status">
+        <div>
+          <span class="label">Status</span>
+          <span id="status" class="value">Idle</span>
+        </div>
+        <div>
+          <span class="label">Mode</span>
+          <span id="mode" class="value">Scroll</span>
+        </div>
+        <div>
+          <span class="label">Camera Status</span>
+          <span id="camera-status" class="value">Idle</span>
+        </div>
+      </section>
+
+      <section class="camera-controls">
+        <div class="field">
+          <span class="label">Camera</span>
+          <select id="camera-select"></select>
+        </div>
+      </section>
+
+      <p id="camera-error" class="error hidden"></p>
+
+      <section class="vision">
+        <div class="video-shell">
+          <video id="camera" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <p class="hint">Camera feed preview.</p>
+      </section>
+
+      <section class="actions">
+        <button id="calibrate">Calibrate</button>
+        <button id="pause">Pause</button>
+        <button id="resume">Resume</button>
+        <button id="mode-scroll">Scroll Mode</button>
+        <button id="mode-navigate">Navigate Mode</button>
+      </section>
+
+      <section class="log">
+        <h2>Session Log</h2>
+        <div id="log" class="log-list"></div>
+      </section>
+    </main>
+
+    <script src="../../dist/app/ui/renderer.js"></script>
+  </body>
+</html>
