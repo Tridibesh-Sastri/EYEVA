@@ -1,0 +1,42 @@
+{
+  "app": {
+    "state": "idle",
+    "activeMode": "scroll",
+    "lastEvent": null
+  },
+  "vision": {
+    "backend": "uninitialized",
+    "frameRate": 0,
+    "glassesMode": true
+  },
+  "engine": {
+    "state": "idle",
+    "lastIntent": null
+  },
+  "session": {
+    "startedAt": "2026-04-27T00:00:00Z",
+    "version": "0.1.0"
+  },
+  "logs": [
+    {
+      "timestamp": "2026-04-28",
+      "event": "branch-created",
+      "detail": "Created branch init/project-bootstrap."
+    },
+    {
+      "timestamp": "2026-04-28",
+      "event": "npm-install",
+      "detail": "Dependencies installed; npm reported 1 high severity vulnerability."
+    },
+    {
+      "timestamp": "2026-04-28",
+      "event": "lint",
+      "detail": "npm run lint completed with a TypeScript version support warning from @typescript-eslint."
+    },
+    {
+      "timestamp": "2026-04-28",
+      "event": "build",
+      "detail": "npm run build completed successfully."
+    }
+  ]
+}
