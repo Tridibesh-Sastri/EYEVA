@@ -4,6 +4,7 @@ export interface VisionConfig {
   maxFaces: number;
   enableGlassesMode: boolean;
   minFaceConfidence: number;
+  preferredDeviceId?: string;
 }
 
 export interface VisionBackend {
@@ -17,7 +18,8 @@ export interface VisionBackend {
 
 export function buildVisionOutput(
   timestampMs: number,
-  faceLandmarks: Landmark[] | null | undefined
+  faceLandmarks: Landmark[] | null | undefined,
+  deviceId?: string
 ): VisionOutput {
   const detected = Boolean(faceLandmarks && faceLandmarks.length > 0);
 
@@ -26,6 +28,7 @@ export function buildVisionOutput(
     faceDetected: detected,
     faceLandmarks: faceLandmarks ?? undefined,
     landmarkCount: faceLandmarks?.length ?? 0,
+    deviceId,
     qualityScore: detected ? 1 : 0
   };
 }

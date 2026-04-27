@@ -70,6 +70,47 @@ body {
   margin-bottom: 28px;
 }
 
+.camera-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #d8d2c6;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 14px;
+}
+
+select:disabled {
+  background: #f1ede4;
+  color: var(--muted);
+}
+
+.error {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f9e7e2;
+  color: #8b2f1d;
+  font-size: 13px;
+}
+
+.hidden {
+  display: none;
+}
+
 .vision {
   margin-bottom: 28px;
 }
