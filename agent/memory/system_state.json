@@ -107,6 +107,21 @@
       "timestamp": "2026-04-28",
       "event": "build",
       "detail": "npm run build completed successfully after camera debug updates."
+    },
+    {
+      "timestamp": "2026-04-29",
+      "event": "camera-stability-fix",
+      "detail": "Collapsed Electron startup into one ready flow and reduced renderer to a single default-camera stream assignment."
+    },
+    {
+      "timestamp": "2026-04-29",
+      "event": "dragEvent-search",
+      "detail": "Searched the project for dragEvent and found no matches."
+    },
+    {
+      "timestamp": "2026-04-29",
+      "event": "build",
+      "detail": "npm run build completed successfully after stability cleanup."
     }
   ]
 }

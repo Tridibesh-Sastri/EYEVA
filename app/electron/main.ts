@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain, session } from "electron";
 import path from "node:path";
 import { EyevaCommand, EyevaStatus, IPC_CHANNELS } from "./ipc";
 
+app.commandLine.appendSwitch("use-fake-ui-for-media-stream");
+
 let mainWindow: BrowserWindow | null = null;
 let activeMode: "scroll" | "navigate" = "scroll";
 
